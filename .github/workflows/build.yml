@@ -1,5 +1,8 @@
 name: build
 on: [push, workflow_dispatch]
+defaults:
+  run:
+    working-directory: CHUP_VOZ_1.0/ChupVoz
 jobs:
   windows:
     runs-on: windows-2022
@@ -22,10 +25,10 @@ jobs:
         with:
           name: CHUPVOZ-Windows
           path: |
-            dist/*.exe
-            build/ChupVoz_artefacts/Release/VST3
+            CHUP_VOZ_1.0/ChupVoz/dist/*.exe
+            CHUP_VOZ_1.0/ChupVoz/build/ChupVoz_artefacts/Release/VST3
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
@@ -41,4 +44,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: CHUPVOZ-macOS
-          path: CHUPVOZ-macOS.zip
+          path: CHUP_VOZ_1.0/ChupVoz/CHUPVOZ-macOS.zip
