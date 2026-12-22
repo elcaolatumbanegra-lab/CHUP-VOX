@@ -1,0 +1,44 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip pv
+          $p = Start-Process pv/pluginval.exe -ArgumentList '--strictness-level 8 --validate "build/ChupVoz_artefacts/Release/VST3/CHUP VOZ.vst3"' -Wait -PassThru -NoNewWindow
+          exit $p.ExitCode
+      - name: Instalador
+        shell: pwsh
+        run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\CHUPVOZ.iss'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CHUPVOZ-Windows
+          path: |
+            dist/*.exe
+            build/ChupVoz_artefacts/Release/VST3
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - name: Validar AU
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/ChupVoz_artefacts/Release/AU/CHUP VOZ.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumf Chvz Gila
+      - run: cd build/ChupVoz_artefacts/Release && zip -r ../../../CHUPVOZ-macOS.zip VST3 AU
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CHUPVOZ-macOS
+          path: CHUPVOZ-macOS.zip
